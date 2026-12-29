@@ -43,6 +43,27 @@ export async function sendMessage(chatId: string | number, text: string, buttons
   });
 }
 
+export async function deleteMessage(chatId: string | number, messageId: number): Promise<void> {
+  try {
+    await telegramApi("deleteMessage", { chat_id: chatId, message_id: messageId });
+  } catch {
+    // Deleting can fail in some chats. The reply still goes out.
+  }
+}
+
+export function setKeyText(): string {
+  return [
+    "the bot runs on your own quicknode api key, not the app's key.",
+    "",
+    "1. get a free key at quicknode.com and make sure sql explorer is enabled on it",
+    "2. send it here like this: /setkey YOUR_KEY",
+    "3. i will delete that message and give you a personal code",
+    "4. then use /latest YOUR_CODE, /perps YOUR_CODE or /spot YOUR_CODE",
+    "",
+    "keep your code private, anyone with it can use your key through this bot. only send your key in this private chat.",
+  ].join("\n");
+}
+
 function sourceLine(source: Source): string {
   return source === "quicknode"
     ? "data from quicknode sql explorer"
@@ -88,9 +109,15 @@ export function welcomeText(): string {
   const lines = [
     "this is debut. it watches new hyperliquid listings so you do not have to.",
     "",
-    "/latest - the newest listings, newest first",
-    "/perps - newest perp listings",
-    "/spot - newest spot listings",
+    "the bot runs on your own quicknode api key. to set it up:",
+    "1. get a free key at quicknode.com, sql explorer enabled",
+    "2. send /setkey YOUR_KEY here, i delete that message and give you a personal code",
+    "3. then /latest YOUR_CODE, /perps YOUR_CODE or /spot YOUR_CODE",
+    "",
+    "/setkey - add your own quicknode api key",
+    "/latest - newest listings, with your code",
+    "/perps - newest perp listings, with your code",
+    "/spot - newest spot listings, with your code",
     "",
     "tap a listing on debut to see the first price, day one, week one, now, how earlier listings of the same kind did, and whether the early big buyers are already selling.",
     "",
