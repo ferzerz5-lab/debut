@@ -21,6 +21,7 @@ const how: [string, string, string][] = [
   ["2", "Tap a listing", "You see its first price, where it stood after day one and week one, and a chart since listing."],
   ["3", "Compare with the past", "Below that, earlier listings show their own day one and week one results, with the median."],
   ["4", "Check the early buyers", "The early big buyers of that coin are listed with how much they bought and whether they have sold since."],
+  ["5", "Get the next one on Telegram", "Join the alerts channel and Debut posts each new listing there. Message the bot any time for the newest listings."],
 ];
 
 export default async function Home() {
@@ -55,6 +56,17 @@ export default async function Home() {
               </div>
               <p className="mt-8 text-[14px]" style={{ color: "var(--muted)" }}>
                 Nothing to type. No wallet connection.
+              </p>
+              <p className="mt-4 text-[14px]" style={{ color: "var(--muted)" }}>
+                On Telegram:{" "}
+                <a href="https://t.me/debutlistings_bot" target="_blank" rel="noreferrer" className="border-b" style={{ borderColor: "var(--ink)", color: "var(--ink)" }}>
+                  open the bot
+                </a>{" "}
+                or{" "}
+                <a href="https://t.me/debutlistings" target="_blank" rel="noreferrer" className="border-b" style={{ borderColor: "var(--ink)", color: "var(--ink)" }}>
+                  get new listing alerts
+                </a>
+                .
               </p>
             </div>
             <Preview listings={listings} sourceLabel={sourceLabel} />
@@ -259,8 +271,9 @@ export default async function Home() {
         <section className="border-t grid-paper" style={{ borderColor: "var(--line)" }}>
           <div className="wrap py-20 md:py-24 text-center">
             <h2 className="serif text-[36px] md:text-[48px] leading-[1.08]">Look before you rush into a new listing.</h2>
-            <div className="mt-8 flex justify-center">
+            <div className="mt-8 flex flex-wrap justify-center gap-6">
               <Button href="/app">Open listings</Button>
+              <Button href="https://t.me/debutlistings">Get listing alerts</Button>
             </div>
           </div>
         </section>
