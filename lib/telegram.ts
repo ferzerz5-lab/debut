@@ -5,7 +5,7 @@ import type { Listing, Source } from "./types";
 // is never sent to the browser. Set TELEGRAM_BOT_TOKEN in Vercel.
 
 export function siteUrl(): string {
-  return (process.env.DEBUT_SITE_URL || "https://debut-ferz11.vercel.app").replace(/\/$/, "");
+  return (process.env.DEBUT_SITE_URL || "https://debutlistings.vercel.app").replace(/\/$/, "");
 }
 
 export function listingUrl(l: Listing): string {
