@@ -85,7 +85,7 @@ same Vercel deploy as the site, so there is no extra hosting cost.
    Then redeploy.
 4. In GitHub, in this repository, under Settings, Secrets and variables,
    Actions, add a secret named `CRON_SECRET` with the same value as Vercel.
-5. Open `https://debut-ferz11.vercel.app/api/telegram/setup?key=YOUR_CRON_SECRET`
+5. Open `https://debutlistings.vercel.app/api/telegram/setup?key=YOUR_CRON_SECRET`
    in a browser once. It points the bot webhook at the site and sets the
    command list. Do not share that link.
 6. Open the bot in Telegram and send `/start`, then `/latest`.
