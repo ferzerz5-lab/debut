@@ -27,9 +27,10 @@ export async function GET(req: NextRequest) {
   });
   await telegramApi("setMyCommands", {
     commands: [
-      { command: "latest", description: "newest hyperliquid listings" },
-      { command: "perps", description: "newest perp listings" },
-      { command: "spot", description: "newest spot listings" },
+      { command: "setkey", description: "add your own quicknode api key" },
+      { command: "latest", description: "newest listings, with your code" },
+      { command: "perps", description: "newest perp listings, with your code" },
+      { command: "spot", description: "newest spot listings, with your code" },
       { command: "help", description: "what debut does" },
     ],
   });
