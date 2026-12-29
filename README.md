@@ -52,6 +52,50 @@ Quicknode says SQL Explorer credits depend on query execution time, data scanned
 
 On a cold start, the public path makes roughly 120 requests to the public API, so the first load can take about 20 seconds. Later loads use the cache.
 
+## Telegram bot and alerts
+
+Debut has a Telegram bot and a new listing alerts channel. Both run on the
+same Vercel deploy as the site, so there is no extra hosting cost.
+
+- Bot commands: `/latest`, `/perps`, `/spot`, `/help`. Anyone can message
+  the bot and get the newest listings with links back to Debut.
+- Alerts channel: when a new listing appears, the bot posts it to the
+  channel with the first price, the price now, and a link to that listing
+  on Debut. People join the channel to get the ping. No wallet, no signup.
+- How alerts fire: a free GitHub Actions schedule
+  (`.github/workflows/debut-alerts.yml`) checks the live listings every
+  15 minutes, compares them with `.github/debut-alert-state.json`, and asks
+  `/api/telegram/notify` to post anything new. The state file is committed
+  back, so each listing is posted once and no database is needed.
+- Alert data comes from the same source as the site, and the message says
+  which one: Quicknode SQL Explorer when the key is set, otherwise the
+  Hyperliquid public API.
+
+### Bot setup, from a phone
+
+1. In Telegram, open @BotFather, send `/newbot`, and follow the steps.
+   BotFather gives a token. Do not share it in chat.
+2. Create a public Telegram channel for alerts, for example `debutalerts`.
+   Add the bot to the channel as an admin with permission to post.
+3. In Vercel, under Settings, Environment Variables, add
+   `TELEGRAM_BOT_TOKEN` (from BotFather), `TELEGRAM_CHANNEL_ID`
+   (for example `@debutalerts`), `TELEGRAM_CHANNEL_URL`
+   (for example `https://t.me/debutalerts`), `TELEGRAM_WEBHOOK_SECRET`
+   (any long random string), and `CRON_SECRET` (any long random string).
+   Then redeploy.
+4. In GitHub, in this repository, under Settings, Secrets and variables,
+   Actions, add a secret named `CRON_SECRET` with the same value as Vercel.
+5. Open `https://debut-ferz11.vercel.app/api/telegram/setup?key=YOUR_CRON_SECRET`
+   in a browser once. It points the bot webhook at the site and sets the
+   command list. Do not share that link.
+6. Open the bot in Telegram and send `/start`, then `/latest`.
+7. Optional test post: in GitHub, open Actions, "debut alerts", and run it
+   manually. With no new listing it posts nothing, which is correct.
+
+Note: GitHub pauses scheduled workflows in a public repository after about
+60 days with no activity. The alert state commits count as activity, and
+the workflow can be re-enabled from the Actions tab if it ever pauses.
+
 ## Environment variable
 
 ```
@@ -59,6 +103,7 @@ QUICKNODE_SQL_API_KEY=your_quicknode_api_key
 ```
 
 Optional. Leave it empty to use the Hyperliquid public API.
+See `.env.example` for the Telegram variables.
 
 ## Run locally
 
