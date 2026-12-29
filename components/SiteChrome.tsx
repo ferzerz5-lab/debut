@@ -54,6 +54,7 @@ export function Header({ desk = false }: { desk?: boolean }) {
           <Link href="/#listings">Listings</Link>
           <Link href="/#quicknode">Quicknode</Link>
           <Link href="/#faq">FAQ</Link>
+          <a href="https://t.me/debutlistings_bot" target="_blank" rel="noreferrer">Telegram bot</a>
           <Link href="/privacy">Privacy</Link>
         </nav>
         {desk ? (
@@ -85,6 +86,8 @@ export function Footer() {
         <div className="text-[14px] flex flex-col gap-3">
           <span className="eyebrow" style={{ color: "var(--muted)" }}>Pages</span>
           <Link href="/app">Listings desk</Link>
+          <a href="https://t.me/debutlistings_bot" target="_blank" rel="noreferrer">Telegram bot</a>
+          <a href="https://t.me/debutlistings" target="_blank" rel="noreferrer">Listing alerts channel</a>
           <Link href="/#how">How it works</Link>
           <Link href="/privacy">Privacy</Link>
           <Link href="/terms">Terms</Link>
