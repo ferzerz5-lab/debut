@@ -57,8 +57,14 @@ On a cold start, the public path makes roughly 120 requests to the public API, s
 Debut has a Telegram bot and a new listing alerts channel. Both run on the
 same Vercel deploy as the site, so there is no extra hosting cost.
 
-- Bot commands: `/latest`, `/perps`, `/spot`, `/help`. Anyone can message
-  the bot and get the newest listings with links back to Debut.
+- Bot commands: `/setkey`, `/latest`, `/perps`, `/spot`, `/help`. The bot
+  runs on each user's own Quicknode API key, not the app's key. A user
+  sends `/setkey YOUR_KEY` (SQL Explorer enabled); the bot validates it,
+  deletes that message, and replies with a personal code, which is the key
+  encrypted server side. Then `/latest YOUR_CODE` (same for `/perps` and
+  `/spot`) fetches listings with that user's key. Nothing is stored, so
+  the code is pasted each time. Without a code the bot explains setup
+  instead of answering.
 - Alerts channel: when a new listing appears, the bot posts it to the
   channel with the first price, the price now, and a link to that listing
   on Debut. People join the channel to get the ping. No wallet, no signup.
@@ -88,7 +94,8 @@ same Vercel deploy as the site, so there is no extra hosting cost.
 5. Open `https://debutlistings.vercel.app/api/telegram/setup?key=YOUR_CRON_SECRET`
    in a browser once. It points the bot webhook at the site and sets the
    command list. Do not share that link.
-6. Open the bot in Telegram and send `/start`, then `/latest`.
+6. Open the bot in Telegram and send `/start`, then `/setkey YOUR_KEY`
+   with your own Quicknode key, then `/latest YOUR_CODE`.
 7. Optional test post: in GitHub, open Actions, "debut alerts", and run it
    manually. With no new listing it posts nothing, which is correct.
 
