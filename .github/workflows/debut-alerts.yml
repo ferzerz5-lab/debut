@@ -1,0 +1,97 @@
+name: debut alerts
+
+# Free new listing alerts for the Telegram channel.
+# Every 15 minutes this checks the live Debut listings, compares them with
+# .github/debut-alert-state.json, and asks the site to post any listing it
+# has not seen before. The state file is committed back, so each listing is
+# posted once and no database is needed.
+#
+# Needs one repository secret: CRON_SECRET, the same value set in Vercel.
+# GitHub may run schedules a few minutes late. That is fine here, because a
+# listing time is the start of its first trading hour.
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: debut-alerts
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: check for new listings and post alerts
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          SITE_URL: https://debut-ferz11.vercel.app
+        run: |
+          node <<'NODE'
+          const fs = require("fs");
+          const statePath = ".github/debut-alert-state.json";
+          const site = process.env.SITE_URL.replace(/\/$/, "");
+
+          async function main() {
+            if (!process.env.CRON_SECRET) {
+              console.log("CRON_SECRET secret is not set in this repository yet. Skipping.");
+              return;
+            }
+            const res = await fetch(`${site}/api/listings`);
+            if (!res.ok) throw new Error(`listings status ${res.status}`);
+            const data = await res.json();
+            const listings = data.listings || [];
+
+            const state = JSON.parse(fs.readFileSync(statePath, "utf8"));
+            const seen = new Set(state.seen || []);
+
+            // Only alert on listings from the last 3 days, so an old listing
+            // that rotates back into the list never gets posted as new.
+            const cutoff = Date.now() - 3 * 24 * 3600 * 1000;
+            const fresh = listings.filter((l) => !seen.has(l.id) && l.listedAt >= cutoff);
+            console.log(`listings: ${listings.length}, new: ${fresh.length}`);
+
+            if (fresh.length) {
+              const notify = await fetch(`${site}/api/telegram/notify`, {
+                method: "POST",
+                headers: {
+                  "content-type": "application/json",
+                  authorization: `Bearer ${process.env.CRON_SECRET}`,
+                },
+                body: JSON.stringify({ ids: fresh.map((l) => l.id) }),
+              });
+              const out = await notify.json().catch(() => ({}));
+              if (!notify.ok) {
+                // Do not update state, so the next run tries again.
+                throw new Error(`notify status ${notify.status}: ${JSON.stringify(out)}`);
+              }
+              console.log("posted:", out.posted);
+            }
+
+            // Remember every current listing, posted or not.
+            const next = [...new Set([...seen, ...listings.map((l) => l.id)])];
+            if (next.length !== seen.size) {
+              fs.writeFileSync(statePath, JSON.stringify({ ...state, seen: next }, null, 2) + "\n");
+              fs.writeFileSync("/tmp/state-changed", "1");
+            }
+          }
+          main().catch((e) => { console.error(e); process.exit(1); });
+          NODE
+
+      - name: save alert state
+        run: |
+          if [ -f /tmp/state-changed ]; then
+            git config user.name "debut alerts"
+            git config user.email "actions@github.com"
+            git add .github/debut-alert-state.json
+            git commit -m "Update debut alert state"
+            git push
+          else
+            echo "no state change"
+          fi
