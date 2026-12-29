@@ -10,8 +10,8 @@ export function sqlKeySet(): boolean {
 
 type SqlResponse = { data?: Record<string, unknown>[]; rows?: number };
 
-export async function sql<T = Record<string, unknown>>(query: string): Promise<T[]> {
-  const key = process.env.QUICKNODE_SQL_API_KEY;
+export async function sql<T = Record<string, unknown>>(query: string, apiKey?: string): Promise<T[]> {
+  const key = apiKey || process.env.QUICKNODE_SQL_API_KEY;
   if (!key) throw new Error("QUICKNODE_SQL_API_KEY is not set");
   const res = await fetch(ENDPOINT, {
     method: "POST",
@@ -22,6 +22,16 @@ export async function sql<T = Record<string, unknown>>(query: string): Promise<T
   if (!res.ok) throw new Error("Quicknode SQL Explorer status " + res.status);
   const json = (await res.json()) as SqlResponse;
   return (json.data || []) as T[];
+}
+
+// Check a user's own key with one tiny query. Never logs the key.
+export async function validateSqlKey(apiKey: string): Promise<boolean> {
+  try {
+    await sql("SELECT coin FROM hyperliquid_market_volume_hourly LIMIT 1", apiKey);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 // Only letters, digits and a few symbols used by Hyperliquid coin ids are allowed into SQL.
@@ -41,18 +51,22 @@ export function parseChTime(v: unknown): number {
   return Date.parse(iso.endsWith("Z") ? iso : iso + "Z");
 }
 
-export async function qnHourly(coin: string, fromMs: number, toMs: number): Promise<Candle[]> {
+export async function qnHourly(coin: string, fromMs: number, toMs: number, apiKey?: string): Promise<Candle[]> {
   const c = safeCoin(coin);
-  return cached(`qn-hourly:${c}:${fromMs}:${toMs}`, 5 * 60_000, async () => {
+  const run = async () => {
     const rows = await sql<{ hour: string; open: string; high: string; low: string; close: string; volume: string; trade_count: string }>(
       `SELECT hour, toFloat64(open) AS open, toFloat64(high) AS high, toFloat64(low) AS low, toFloat64(close) AS close, toFloat64(volume) AS volume, trade_count
        FROM hyperliquid_market_volume_hourly
        WHERE coin = '${c}' AND hour >= toDateTime('${chTime(fromMs)}') AND hour < toDateTime('${chTime(toMs)}')
        ORDER BY hour ASC
        LIMIT 1000`,
+      apiKey,
     );
     return rows.map((r) => ({ t: parseChTime(r.hour), o: +r.open, h: +r.high, l: +r.low, c: +r.close, v: +r.volume, n: +r.trade_count }));
-  });
+  };
+  // A user's own key is never cached under the app's cache.
+  if (apiKey) return run();
+  return cached(`qn-hourly:${c}:${fromMs}:${toMs}`, 5 * 60_000, run);
 }
 
 const EARLY_HOURS = 6;
