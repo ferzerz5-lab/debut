@@ -22,8 +22,8 @@ async function catalog(): Promise<Cat[]> {
   return [...perps, ...spots];
 }
 
-export async function qnListings(): Promise<Listing[]> {
-  return cached("qn-listings", 15 * 60_000, async () => {
+export async function qnListings(apiKey?: string): Promise<Listing[]> {
+  const run = async (): Promise<Listing[]> => {
     const cat = await catalog();
     const ids = cat.map((c) => "'" + safeCoin(c.coin) + "'").join(",");
     // One grouped query: first traded hour and latest close per coin. coin is the first sort key.
@@ -33,6 +33,7 @@ export async function qnListings(): Promise<Listing[]> {
        WHERE coin IN (${ids}) AND trade_count > 0
        GROUP BY coin
        LIMIT 1000`,
+      apiKey,
     );
     const firstMap = new Map(firsts.map((r) => [String(r.coin), { first: parseChTime(r.first_hour), last: +r.last_close }]));
     const picked: { c: Cat; first: number; last: number }[] = [];
@@ -49,7 +50,7 @@ export async function qnListings(): Promise<Listing[]> {
 
     const out = await mapLimit(picked, 4, async (p) => {
       // Hourly candles for the first 16 days after listing, filtered on coin and hour.
-      const cs = await qnHourly(p.c.coin, p.first - DAY, p.first + 16 * DAY);
+      const cs = await qnHourly(p.c.coin, p.first - DAY, p.first + 16 * DAY, apiKey);
       const m = computeFromCandles(cs, Date.now());
       if (!m) return null;
       const priceNow = Number.isFinite(p.last) && p.last > 0 ? p.last : m.lastClose;
@@ -71,7 +72,9 @@ export async function qnListings(): Promise<Listing[]> {
       return l;
     });
     return out.filter((l): l is Listing => !!l).sort((a, b) => b.listedAt - a.listedAt);
-  });
+  };
+  if (apiKey) return run();
+  return cached("qn-listings", 15 * 60_000, run);
 }
 
 export async function qnChart(coin: string, listedAt: number): Promise<{ t: number; c: number }[]> {
