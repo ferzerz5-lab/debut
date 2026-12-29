@@ -24,7 +24,12 @@ async function loadListings(): Promise<{ source: Source; listings: Listing[]; no
   return { source: "public", listings, notes };
 }
 
-export async function getListings(): Promise<ListingsPayload> {
+export async function getListings(apiKey?: string): Promise<ListingsPayload> {
+  if (apiKey) {
+    // Bot replies for a user run on that user's own key only, no fallback.
+    const listings = await qnListings(apiKey);
+    return { source: "quicknode", sourceLabel: SOURCE_LABEL.quicknode, generatedAt: Date.now(), listings, notes: [] };
+  }
   const { source, listings, notes } = await loadListings();
   return { source, sourceLabel: SOURCE_LABEL[source], generatedAt: Date.now(), listings, notes };
 }
