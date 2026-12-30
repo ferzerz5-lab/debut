@@ -12,13 +12,17 @@ export const SOURCE_LABEL: Record<Source, string> = {
 async function loadListings(): Promise<{ source: Source; listings: Listing[]; notes: string[] }> {
   const notes: string[] = [];
   if (sqlKeySet()) {
-    try {
-      const listings = await qnListings();
-      if (listings.length) return { source: "quicknode", listings, notes };
-      notes.push("Quicknode SQL Explorer returned no listings, so this page uses the Hyperliquid public API.");
-    } catch {
-      notes.push("Quicknode SQL Explorer did not answer, so this page uses the Hyperliquid public API.");
+    // One retry so a single Quicknode hiccup does not flip the page to the public API.
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const listings = await qnListings();
+        if (listings.length) return { source: "quicknode", listings, notes };
+      } catch {
+        // fall through to the retry, then the honest public fallback below
+      }
+      if (attempt === 0) await new Promise((r) => setTimeout(r, 750));
     }
+    notes.push("Quicknode SQL Explorer did not answer, so this page uses the Hyperliquid public API.");
   }
   const listings = await publicListings();
   return { source: "public", listings, notes };
